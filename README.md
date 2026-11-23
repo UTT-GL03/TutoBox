@@ -351,7 +351,7 @@ Le logiciel GreenFrame est capable d'estimer, pour les différents composants de
 - du réseau (à partir de la taille des données reçues et envoyées),
 - pour le navigateur uniquement, de l'écran (à partir du temps d'exécution du scénario).
 
-Un scénario minimal par type de page est décrit dans [`scenarios/consult_catalog.js`](scenarios/consult_catalog.js) (le catalogue) et [`scenarios/consult_tutorial.js`](scenarios/consult_tutorial.js) (un tutoriel). L'URI de l'application, les scénarios et les conteneurs à surveiller sont rassemblés dans [`.greenframe.yml`](.greenframe.yml) :
+Un scénario minimal par type de page est décrit dans [`scenarios/consult_catalog.js`](scenarios/consult_catalog.js) pour le catalogue et [`scenarios/consult_tutorial.js`](scenarios/consult_tutorial.js) pour un tutoriel. L'URI de l'application, les scénarios et les conteneurs à surveiller sont rassemblés dans [`.greenframe.yml`](.greenframe.yml) :
 
 ```yaml
 baseURL: http://localhost
@@ -369,7 +369,7 @@ containers:
 GreenFrame étant installé dans le dossier parent du projet, l'analyse se lance localement, l'application démarrée (`docker compose up --detach`), avec `../greenframe-cli-post-app/bin/run analyze`.
 Sur l'intégration continue, le job `measure_energy_consumption` fait de même à chaque push : l'application est démarrée par l'action composite [`.github/actions/start`](.github/actions/start/action.yml), désormais partagée avec la mesure d'EcoIndex, à partir des artefacts produits par les jobs `build` et `build_samples`.
 
-*Note : GreenFrame rejoue les scénarios dans le navigateur de son image d'analyse (Chromium 110). `Object.groupBy`, utilisé jusqu'ici pour regrouper les tutoriels par rangée, n'y est pas disponible : le regroupement a été réécrit avec une fonction équivalente ; sans cela, la page du catalogue ne s'affichait pas du tout et la mesure ne portait que sur une page vide.*
+*Note : GreenFrame rejoue les scénarios dans le navigateur de son image d'analyse (Chromium 110). `Object.groupBy`, utilisé jusqu'ici pour regrouper les tutoriels par rangée, n'y est pas disponible : nous avons donc réécrit ce regroupement avec une fonction équivalente, sans quoi la page du catalogue ne s'affichait pas du tout et la mesure ne portait que sur une page vide.*
 
 | (a) Consulter le catalogue | cpu (Wh) | mem (Wh) | disk (Wh) | network (Wh) | screen (Wh) | total (Wh) |
 | --- | --: | --: | --: | --: | --: | --: |
@@ -381,53 +381,53 @@ Sur l'intégration continue, le job `measure_energy_consumption` fait de même �
 | Navigateur | 0,0018 | 0,000056 | 0,0 | <mark>0,018</mark> | <mark>0,068</mark> | 0,088 |
 | Serveur Web | 0,000012 | 0,0000033 | 0,0 | 0,018 | 0,0 | 0,018 |
 
-__Tab.9__: Estimation de la consommation énergétique de la consultation du catalogue (premier tableau) et d'un tutoriel (second tableau) dans le prototype `v1.0.1`.
+**Tab.9:** Estimation de la consommation énergétique de la consultation du catalogue (premier tableau) et d'un tutoriel (second tableau) dans le prototype v1.0.1.
 
 Les mesures (cf. Tab.9) précisent ce que laissait deviner le passage à l'échelle.
-Pour un tutoriel, la consommation est dominée par l'écran (0,068 Wh, les trois quarts du total) puis par le réseau (0,018 Wh) : deux postes dont le serveur n'a qu'une maîtrise partielle, son propre CPU restant négligeable (0,000012 Wh).
-La page ne coûte d'ailleurs 0,018 Wh de réseau que parce que le navigateur télécharge le catalogue entier pour afficher une seule fiche.
+Pour un tutoriel, l'écran pèse les trois quarts du total (0,068 Wh sur 0,088 Wh), contre 0,018 Wh pour le réseau et 0,0018 Wh pour le CPU du navigateur.
+Les 0,018 Wh de réseau viennent uniquement du fait que la page télécharge le catalogue entier pour n'afficher qu'une seule fiche ; le serveur, lui, ne consomme presque rien (0,000012 Wh).
 
-Pour le catalogue, le constat s'inverse : ce sont le CPU du navigateur (0,37 Wh) et l'écran (0,35 Wh) qui pèsent, loin devant le réseau (0,018 Wh).
-Le scénario consistant à faire défiler la page jusqu'en bas de ses 2 600 cartes, il dure ici une centaine de secondes pendant lesquelles le navigateur ne cesse de recalculer la mise en page d'un document de 16 481 éléments.
-Autrement dit, l'affichage massif de données n'est pas gratuit — d'autant moins que GreenFrame mesure, contrairement à l'EcoIndex, le temps pendant lequel l'écran reste allumé.
+Pour le catalogue, le constat s'inverse. Ce sont le CPU du navigateur (0,37 Wh) et l'écran (0,35 Wh) qui pèsent, alors que le réseau reste à 0,018 Wh.
+Comme le scénario fait défiler la page jusqu'en bas de ses 2 600 cartes, il dure ici une centaine de secondes, pendant lesquelles le navigateur ne cesse de recalculer la mise en page d'un document de 16 481 éléments.
+L'affichage massif de données n'est donc pas gratuit, d'autant que GreenFrame mesure, contrairement à l'EcoIndex, le temps pendant lequel l'écran reste allumé.
 
-Les éléments ayant le plus d'impact sont donc, selon la page, le CPU du terminal, l'écran du client et le réseau ; côté serveur, seule la bande passante compte, et elle est proportionnelle au volume téléchargé.
-Les deux leviers identifiés à l'étape précédente restent donc valables : cesser de transmettre le catalogue entier pour afficher un tutoriel, et cesser d'afficher l'intégralité du catalogue sur une seule page.
+Selon la page, l'impact se répartit donc entre le CPU du terminal, l'écran du client et le réseau. Côté serveur, seule la bande passante compte, et elle est proportionnelle au volume téléchargé.
+Les deux leviers identifiés à l'étape précédente restent donc valables : ne plus transmettre le catalogue entier pour afficher un tutoriel, et ne plus afficher l'intégralité du catalogue sur une seule page.
 
 ### Effet de l'introduction d'une base de données
 
 Afin de réduire l'impact énergétique du réseau, nous stockons désormais les données de l'application (`v2.0.0`) dans une base de données (*CouchDB*), lancée elle aussi par `docker compose`.
 Les identifiants sont fournis par les variables d'environnement `COUCHDB_USER` et `COUCHDB_PASSWORD` (réglées dans un fichier `.env` non versionné) ; le conteneur `accessible_backend` active le partage de ressources entre origines et crée la base `tutobox`, puis l'échantillon généré y est envoyé en une fois (`_bulk_docs`).
-Cette évolution nous permet, lors de l'affichage d'un tutoriel, de charger un seul document (`/tutobox/{id}`) plutôt que les 2 600.
+Cette évolution nous permet, lors de l'affichage d'un tutoriel, de charger **un seul document** (`/tutobox/{id}`) plutôt que les 2 600.
 
 |  | cpu (s) | screen (s) | mem (B) | disk (B) | network (B) |
 | --- | --: | --: | --: | --: | --: |
-| Navigateur | <del>0,141</del><br/><ins>0,131</ins> | 17,4 | <del>1,48e+8</del><br/><ins>1,24e+8</ins> | 0,00 | <del>3,54e+6</del><br/><ins>3,98e+5</ins> |
-| Serveur Web | <del>0,000701</del><br/><ins>0,000367</ins> | 0,00 | 6,29e+6 | 0,00 | <del>3,54e+6</del><br/><ins>3,96e+5</ins> |
-| Base de données | <del>0</del><br/><ins>0,0726</ins> | 0,00 | <del>0</del><br/><ins>1,24e+8</ins> | 0,00 | <del>0</del><br/><ins>2,43e+3</ins> |
+| Navigateur | <del>0,141</del><br/>0,131 | 17,4 | <del>1,48e+8</del><br/>1,24e+8 | 0,00 | <del>3,54e+6</del><br/>3,98e+5 |
+| Serveur Web | <del>0,000701</del><br/>0,000367 | 0,00 | <del>6,29e+6</del><br/>6,11e+6 | 0,00 | <del>3,54e+6</del><br/>3,96e+5 |
+| Base de données | <del>0</del><br/>0,0726 | 0,00 | <del>0</del><br/>1,24e+8 | 0,00 | <del>0</del><br/>2,43e+3 |
 
-__Tab.10__: Effet sur l'utilisation des ressources de l'introduction d'une base de données dans l'application, lors de la consultation d'un tutoriel.
+**Tab.10:** Effet sur l'utilisation des ressources de l'introduction d'une base de données dans l'application, lors de la consultation d'un tutoriel.
 
 Cette amélioration (cf. Tab.10) porte surtout sur le volume échangé, avec notamment :
 
 - une réduction de 89 % de la quantité de données chargées par le client (3,54 Mo → 398 Ko),
-- une réduction de 11 % de la charge du CPU sur le client (0,141 s → 0,131 s),
+- une réduction de 7 % de la charge du CPU sur le client (0,141 s → 0,131 s),
 - une réduction de 16 % de la mémoire vive utilisée par le client (148 Mo → 124 Mo),
 - une utilisation des ressources par la base de données concentrée sur le CPU (0,073 s, soit un peu plus de la moitié de celui du navigateur) et sur une mémoire vive importante (124 Mo, 20 fois celle du serveur Web), pour un trafic réseau de 2,4 Ko.
 
 | (a) Consulter le catalogue | cpu (Wh) | mem (Wh) | disk (Wh) | network (Wh) | screen (Wh) | total (Wh) |
 | --- | --: | --: | --: | --: | --: | --: |
-| Navigateur | <del>0,37</del><br/><ins>0,38</ins> | <del>0,00069</del><br/><ins>0,00051</ins> | 0,0 | 0,018 | 0,35 | <del>0,73</del><br/><ins>0,75</ins> |
-| Serveur Web | <del>0,000014</del><br/><ins>0,0000098</ins> | 0,000016 | 0,0 | <mark><del>0,018</del></mark><br/><ins>0,0020</ins> | 0,0 | <del>0,018</del><br/><ins>0,0021</ins> |
-| Base de données | <del>0</del><br/><ins>0,0088</ins> | <del>0</del><br/><ins>0,00033</ins> | 0,0 | <del>0</del><br/><mark><ins>0,016</ins></mark> | 0,0 | <del>0</del><br/><ins>0,025</ins> |
+| Navigateur | <del>0,37</del><br/>0,38 | <del>0,00069</del><br/>0,00051 | 0,0 | 0,018 | 0,35 | <del>0,73</del><br/>0,75 |
+| Serveur Web | <del>0,000014</del><br/>0,0000098 | 0,000016 | 0,0 | <mark><del>0,018</del></mark><br/>0,0020 | 0,0 | <del>0,018</del><br/>0,0021 |
+| Base de données | <del>0</del><br/>0,0088 | <del>0</del><br/>0,00033 | 0,0 | <del>0</del><br/><mark>0,016</mark> | 0,0 | <del>0</del><br/>0,025 |
 
 | (b) Consulter un tutoriel | cpu (Wh) | mem (Wh) | disk (Wh) | network (Wh) | screen (Wh) | total (Wh) |
 | --- | --: | --: | --: | --: | --: | --: |
-| Navigateur | <del>0,0018</del><br/><ins>0,0016</ins> | <del>0,000056</del><br/><ins>0,000047</ins> | 0,0 | <del><mark>0,018</mark></del><br/><ins>0,0020</ins> | <mark>0,068</mark> | <del>0,088</del><br/><ins>0,071</ins> |
-| Serveur Web | <del>0,000012</del><br/><ins>0,0000064</ins> | <del>0,0000033</del><br/><ins>0,0000032</ins> | 0,0 | <del>0,018</del><br/><ins>0,0020</ins> | 0,0 | <del>0,018</del><br/><ins>0,0020</ins> |
-| Base de données | <del>0</del><br/><ins>0,0013</ins> | <del>0</del><br/><ins>0,000065</ins> | 0,0 | <del>0</del><br/><ins>0,000012</ins> | 0,0 | <del>0</del><br/><ins>0,0013</ins> |
+| Navigateur | <del>0,0018</del><br/>0,0016 | <del>0,000056</del><br/>0,000047 | 0,0 | <del><mark>0,018</mark></del><br/>0,0020 | <mark>0,068</mark> | <del>0,088</del><br/>0,071 |
+| Serveur Web | <del>0,000012</del><br/>0,0000064 | <del>0,0000033</del><br/>0,0000032 | 0,0 | <del>0,018</del><br/>0,0020 | 0,0 | <del>0,018</del><br/>0,0020 |
+| Base de données | <del>0</del><br/>0,0013 | <del>0</del><br/>0,000065 | 0,0 | <del>0</del><br/>0,000012 | 0,0 | <del>0</del><br/>0,0013 |
 
-__Tab.11__: Effet sur la consommation énergétique de l'introduction d'une base de données dans l'application, lors de la consultation du catalogue (premier tableau) et d'un tutoriel (second tableau).
+**Tab.11:** Effet sur la consommation énergétique de l'introduction d'une base de données dans l'application, lors de la consultation du catalogue (premier tableau) et d'un tutoriel (second tableau).
 
 Pour la consultation d'un tutoriel, la baisse des ressources se retrouve dans la consommation estimée (cf. Tab.11b) : 0,074 Wh au lieu de 0,106 Wh pour l'ensemble des composants, soit une réduction de 30 % dont l'essentiel vient du réseau (0,018 → 0,0020 Wh).
 La consommation est alors quasiment minimale, puisqu'à peine supérieure à celle de l'écran ; en émissions estimées par GreenFrame, on passe de 46,8 à 33,0 mg éq. CO₂ par consultation.
