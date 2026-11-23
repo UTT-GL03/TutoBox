@@ -13,11 +13,10 @@ function Tutorial() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch('/sample_data.json')
+    fetch(`http://localhost:5984/tutobox/${encodeURIComponent(id)}`)
       .then(response => response.json())
       .then(data => {
-        const item = data.tutorials.find(x => String(x.id) === String(id) || x.issued === id)
-        setTutorial(item)
+        setTutorial(data.error ? null : data)
         setLoading(false)
       })
       .catch(() => {

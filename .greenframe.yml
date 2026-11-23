@@ -1,0 +1,10 @@
+baseURL: http://localhost
+projectName: TutoBox
+scenarios:
+  - name: Consulter le catalogue
+    path: ./scenarios/consult_catalog.js
+  - name: Consulter un tutoriel
+    path: ./scenarios/consult_tutorial.js
+containers:
+  - tutobox-static_hosting-1
+  - tutobox-backend-1

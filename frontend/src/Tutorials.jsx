@@ -7,18 +7,26 @@ import 'dayjs/locale/fr'
 dayjs.extend(relativeTime)
 dayjs.locale('fr')
 
+function groupByRow(tutorials) {
+  const rows = []
+  tutorials.forEach((tutorial, i) => {
+    const row = Math.floor(i/3)
+    if (!rows[row]) rows[row] = []
+    rows[row].push(tutorial)
+  })
+  return rows
+}
+
 function Tutorials() {
   const [tutorials, setTutorials] = useState([])
 
   useEffect(() => {
-    fetch('/sample_data.json')
+    fetch('http://localhost:5984/tutobox/_all_docs?include_docs=true')
       .then(response => response.json())
-      .then(data => setTutorials(data.tutorials || []))
+      .then(data => setTutorials((data.rows || []).map(({doc}) => doc)))
   }, [])
 
-  const tutorialsByRow = Object.values(
-    Object.groupBy(tutorials, (x, i) => Math.floor(i/3))
-  )
+  const tutorialsByRow = groupByRow(tutorials)
   return (
     <main className="container">
       {tutorialsByRow.map((x, i) =>
@@ -32,14 +40,14 @@ function Tutorials() {
   )
 }
 
-function TutorialPreview({id, heading, issued, section}) {
+function TutorialPreview({_id, heading, issued, section}) {
   return (
     <article>
       <header>
         <span className="tag"> {section} </span>
         <time> {dayjs(issued).fromNow()} </time>
       </header>
-      <Link to={`/tutorials/${id}`}>
+      <Link to={`/tutorials/${_id}`}>
         <h2>{heading}</h2>
       </Link>
     </article>

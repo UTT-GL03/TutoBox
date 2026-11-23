@@ -1,2 +1,4 @@
 /*.html
+/sample_data.json
 frontend/public/sample_data.json
+.env
