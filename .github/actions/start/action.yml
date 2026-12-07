@@ -14,6 +14,12 @@ runs:
         export COUCHDB_USER="TO_BE_CHANGED"
         export COUCHDB_PASSWORD="TO_BE_CHANGED"
         docker compose up --detach
+        # Wait for the one-shot `index` service to create the Mango index.
+        for i in $(seq 1 60); do
+          curl -fsS -u "$COUCHDB_USER:$COUCHDB_PASSWORD" http://localhost:5984/tutobox/_index | grep -q 'by_date' && break
+          sleep 1
+        done
+        curl -fsS -u "$COUCHDB_USER:$COUCHDB_PASSWORD" http://localhost:5984/tutobox/_index | grep -q 'by_date'
       shell: bash
     - name: Wait for frontend
       uses: docker://benel/wait-for-response:1
@@ -25,7 +31,13 @@ runs:
         name: samples
     - name: Upload samples
       run: |
-        curl -X POST http://localhost:5984/tutobox/_bulk_docs -H "Content-Type: application/json" -d @sample_data.json
+        curl --fail --silent --show-error -X POST http://localhost:5984/tutobox/_bulk_docs \
+          -H "Content-Type: application/json" -d @sample_data.json > bulk_docs.json
+        if grep -q '"error"' bulk_docs.json; then
+          echo "Échec de l'import des documents :"
+          cat bulk_docs.json
+          exit 1
+        fi
       shell: bash
     - name: Wait for backend
       uses: docker://benel/wait-for-response:1

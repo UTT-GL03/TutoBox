@@ -51,14 +51,22 @@ jobs:
     steps:
       - name: Download sources
         uses: actions/checkout@v5
+      - name: Set up NodeJS
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - name: Start application
         uses: ./.github/actions/start
       - name: Check the application is served by nginx and CouchDB
         run: |-
           curl --fail --silent --show-error http://localhost/ > /dev/null
           curl --fail --silent --show-error http://localhost/tutorials/1 > /dev/null
-          curl --fail --silent --show-error http://localhost:5984/tutobox/_all_docs?limit=1 > /dev/null
-          echo "Home page, tutorial page (SPA fallback) and backend are all answered."
+          curl --fail --silent --show-error -X POST http://localhost:5984/tutobox/_find \
+            -H "Content-Type: application/json" \
+            -d '{"selector":{"issued":{"$gt":null}},"sort":[{"issued":"desc"}],"fields":["_id"],"limit":1}' > /dev/null
+          echo "Home page, tutorial page (SPA fallback), backend and Mango index are all answered."
+      - name: Check bookmark pagination returns the whole catalogue
+        run: node backend/check_pagination.mjs
       - name: Show containers status
         run: docker compose ps
       - name: Stop containers

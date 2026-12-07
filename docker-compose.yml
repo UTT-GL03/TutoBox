@@ -33,3 +33,19 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  index:
+    image: curlimages/curl
+    entrypoint: ["/bin/sh","-c"]
+    volumes:
+      - ./backend/by_date.json:/by_date.json
+    command:
+      - |
+        curl --fail --silent --show-error \
+          --retry 5 --retry-connrefused --retry-delay 2 \
+          -X POST http://backend:5984/tutobox/_index \
+          -H "Content-Type: application/json" -d @/by_date.json \
+          -u '${COUCHDB_USER}:${COUCHDB_PASSWORD}'
+    depends_on:
+      accessible_backend:
+        condition: service_completed_successfully

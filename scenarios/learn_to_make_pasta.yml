@@ -1,8 +1,8 @@
 # To be used with GreenIT Analysis CLI
 - name: Apprendre à faire des pâtes
   url: http://localhost/
-  # wait for the last row of cards: the whole catalogue is rendered by then
-  waitForSelector: main.container > div.grid:last-child
+  # attend la dernière rangée de la première page (24 tutoriels)
+  waitForSelector: main.container > div.grid:last-of-type
   actions:
     - name: Ouvrir le tutoriel
       type: click
@@ -15,4 +15,4 @@
       type: click
       element: '#root > header a'
       pageChange: true
-      waitForSelector: main.container > div.grid:last-child
+      waitForSelector: main.container > div.grid:last-of-type
