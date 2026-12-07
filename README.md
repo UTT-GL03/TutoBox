@@ -562,7 +562,7 @@ Le filtrage par rubrique ou par créateur, évoqué dans les scénarios, n'est p
 
 ## Bilan et perspectives
 
-De ce projet et des estimations réalisées avec *GreenIT Analysis* et *GreenFrame*, je retiens trois points principaux.
+De ce projet et des estimations réalisées avec *GreenIT Analysis* et *GreenFrame*, nous retenons trois points principaux.
 
 Le premier est la différence d'ordre de grandeur entre les émissions évaluées par *GreenFrame* pour la seule consultation et celles évaluées par *GreenIT Analysis* pour l'impact global, incluant le cycle de vie des équipements. Le fait de réaliser une application Web plutôt que native permet aux usagers de conserver des terminaux anciens. Dans l'hypothèse où les usagers ne pourraient plus mettre à jour leur navigateur depuis plus de deux ans et demi, il faudrait configurer différemment le processus de transpilation (source : [Vite](https://vite.dev/guide/#browser-support)).
 
