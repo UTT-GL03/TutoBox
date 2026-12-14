@@ -1,20 +1,470 @@
-.tag {
-  background-color: #ddd;
-  padding: 10px 20px;
-  border-radius: 16px;
-  font-size: smaller;
+/* Feuille de style du prototype.
+ *
+ * Sobriété par principe : aucune transition, aucune animation, aucune ombre,
+ * aucune police téléchargée, aucune image de fond. La mise en page reprend
+ * l'organisation de la maquette (Images/*.svg) : bandeau de titre, blocs
+ * imbriqués, grilles régulières.
+ */
+
+:root {
+  --line: #cbd5e1;
+  --ink: #111827;
+  --muted: #4b5563;
+  --accent: #1d5987;
+  --wash: #f8fafc;
 }
 
-time {
-  padding: 10px 20px;
-  font-size: smaller;
+body {
+  background: #fff;
+  color: var(--ink);
 }
 
-address {
-  display: inline;
-  font-size: smaller;
+.container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
 }
 
-a {
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 1.6rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  margin: 0 0 0.5rem;
+}
+
+/* En-tete : logo, indicateur d'impact, compte. */
+.site-header {
+  max-width: 1360px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.logo {
+  display: flex;
+  flex-direction: column;
+  color: var(--accent);
+  font-size: 1.35rem;
+  font-weight: 700;
   text-decoration: none;
+}
+
+.logo span {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.impact-badge {
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.impact-badge strong {
+  color: var(--ink);
+}
+
+.account {
+  margin: 0;
+  justify-self: end;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Blocs de la maquette. */
+.block {
+  margin-bottom: 1rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.block > h2 {
+  margin-bottom: 0.9rem;
+}
+
+.lead {
+  max-width: 60ch;
+  color: var(--muted);
+}
+
+/* Module de recherche : champ large, bouton de validation. */
+.search-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.search-form input {
+  margin: 0;
+}
+
+.search-form button {
+  width: auto;
+  margin: 0;
+  padding-inline: 2rem;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* Pastilles de rubrique. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.pill {
+  width: auto;
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.9rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pill[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Colonnes régulières (engagements, métadonnées). */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.columns article {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: none;
+  background: #fff;
+}
+
+/* Cartes d'aperçu. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: none;
+  background: #fff;
+}
+
+.thumb {
+  margin: 0;
+  padding: 1.25rem 0.75rem;
+  border-radius: 6px;
+  background: #eef2f7;
+  color: #374151;
+  font-size: 0.85rem;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.card h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.card h2 a:hover {
+  text-decoration: underline;
+}
+
+.meta,
+.eco {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.eco {
+  color: var(--accent);
+}
+
+/* Bandeau de résultats : compteur et volume reçu. */
+.results-meta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.results-meta p {
+  margin: 0;
+}
+
+.results-meta p:last-child {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.load-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.load-more p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.load-more button {
+  width: auto;
+  margin: 0;
+  padding-inline: 1.5rem;
+}
+
+/* Lecteur vidéo. */
+.player-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--wash);
+  text-align: center;
+}
+
+.player-zone video {
+  width: 100%;
+  max-height: 70vh;
+}
+
+.player-zone button {
+  width: auto;
+  margin: 0;
+}
+
+.player-controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.player-controls button {
+  width: auto;
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+/* Contrôles et formulaire hors service dans le prototype : l'aspect doit le
+   dire, sans couleur d'action. */
+.player-controls button[disabled],
+.contribution button[disabled] {
+  border-color: var(--line);
+  background: #eef2f7;
+  color: #6b7280;
+  cursor: default;
+}
+
+.player-controls progress {
+  width: 100%;
+  margin: 0;
+}
+
+.hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  background: var(--wash);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* Tableau de bord d'impact. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.stats div {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.stats dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Étapes de la fiche pratique : une liste ordonnée mise en grille. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .steps {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
+/* Espace communautaire. */
+.contribution {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+}
+
+.contribution label {
+  font-size: 0.9rem;
+}
+
+.contribution textarea {
+  margin: 0;
+}
+
+.contribution button {
+  width: auto;
+  margin: 0;
+  padding-inline: 1.5rem;
+  justify-self: start;
+}
+
+/* Pied de page. */
+.site-footer {
+  max-width: 1360px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.site-footer a {
+  color: var(--accent);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .site-header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .impact-badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .search-form,
+  .results-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .results-meta p:last-child {
+    justify-self: start;
+    white-space: normal;
+  }
+
+  .site-footer {
+    flex-direction: column;
+  }
+
+  .load-more {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

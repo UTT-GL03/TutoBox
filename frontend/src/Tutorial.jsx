@@ -3,31 +3,50 @@ import { useParams } from 'react-router'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 import 'dayjs/locale/fr'
+import { fetchTutorial } from './api'
+import { refreshImpact } from './impact'
+import { decimal } from './format'
+import Player from './Player'
 
 dayjs.extend(localizedFormat)
 dayjs.locale('fr')
 
+// Consultation d'un tutoriel (maquette : Images/visionnage.svg).
+// La page charge un seul document (1,1 Ko) au lieu du catalogue entier.
+// La clé sur l'identifiant remet l'état à zéro quand on passe d'un tutoriel à
+// l'autre : aucun effet de réinitialisation n'est nécessaire.
 function Tutorial() {
-  const {id} = useParams()
+  const { id } = useParams()
+  return <TutorialDetail key={id} id={id} />
+}
+
+function TutorialDetail({ id }) {
   const [tutorial, setTutorial] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
-    fetch(`http://localhost:5984/tutobox/${encodeURIComponent(id)}`)
-      .then(response => response.json())
-      .then(data => {
-        setTutorial(data.error ? null : data)
-        setLoading(false)
+    const controller = new AbortController()
+
+    fetchTutorial(id, controller.signal)
+      .then(setTutorial)
+      .catch(fetchError => {
+        if (fetchError.name !== 'AbortError') setError(fetchError.message)
       })
-      .catch(() => {
-        setLoading(false)
-      })
+
+    return () => controller.abort()
   }, [id])
 
-  if (loading) {
+  // Prévient l'en-tête que le contenu de la page est arrivé.
+  useEffect(() => {
+    if (tutorial) refreshImpact()
+  }, [tutorial])
+
+  if (error) {
     return (
       <main className="container">
-        <p>Chargement du tutoriel...</p>
+        <p role="alert" className="notice">
+          Tutoriel introuvable : {error}
+        </p>
       </main>
     )
   }
@@ -35,38 +54,101 @@ function Tutorial() {
   if (!tutorial) {
     return (
       <main className="container">
-        <p>Tutoriel introuvable.</p>
+        <p className="notice">Chargement du tutoriel...</p>
       </main>
     )
   }
 
-  const {heading, creator, issued, section, eco_metrics, written_guide} = tutorial
+  const {
+    heading,
+    creator,
+    issued,
+    section,
+    ratings,
+    views_count,
+    eco_metrics,
+    written_guide
+  } = tutorial
+
+  const megabytes = decimal(eco_metrics.data_transferred_mb)
+  const emissions = decimal(eco_metrics.co2e_grams)
 
   return (
     <main className="container">
-      <article>
-        <header>
-          <span className="tag">{section}</span>
-          <h2>{heading}</h2>
-          <address>{creator.name}</address>
-          <time>{dayjs(issued).format('LLLL')}</time>
-        </header>
+      <Player tutorial={tutorial} />
 
-        <section>
-          <small>
-            Résolution : {eco_metrics.default_resolution} | Transfert estimé : {eco_metrics.data_transferred_mb} Mo | Empreinte : {eco_metrics.co2e_grams} gCO₂e
-          </small>
-        </section>
-
-        <section>
-          <h3>Fiche pratique étape par étape</h3>
-          {written_guide.map((x, i) =>
-            <p key={i}>
-              {x}
+      <section className="block" aria-labelledby="metadata-title">
+        <h2 id="metadata-title">Métadonnées &amp; impact</h2>
+        <div className="columns">
+          <article>
+            <h1>{heading}</h1>
+            <p>
+              {creator.name} · {creator.subscribers.toLocaleString('fr-FR')}{' '}
+              abonnés
             </p>
-          )}
-        </section>
-      </article>
+            <p>
+              Rubrique {section} · publié le {dayjs(issued).format('LL')}
+            </p>
+            <p>
+              {ratings.likes} appréciations · {ratings.dislikes} rejets ·{' '}
+              {views_count.toLocaleString('fr-FR')} vues
+            </p>
+          </article>
+          <article>
+            <h3>Tableau de bord d'impact</h3>
+            <dl className="stats">
+              <div>
+                <dt>Transfert estimé</dt>
+                <dd>{megabytes} Mo</dd>
+              </div>
+              <div>
+                <dt>Émissions estimées</dt>
+                <dd>{emissions} gCO₂e</dd>
+              </div>
+              <div>
+                <dt>Résolution par défaut</dt>
+                <dd>{eco_metrics.default_resolution}</dd>
+              </div>
+              <div>
+                <dt>Codec</dt>
+                <dd>{eco_metrics.codecs.join(', ')}</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+      </section>
+
+      <section className="block" aria-labelledby="guide-title">
+        <h2 id="guide-title">Fiche pratique synthétique</h2>
+        <p className="notice">
+          Suivre la fiche évite de charger {megabytes} Mo, soit environ{' '}
+          {emissions} gCO₂e.
+        </p>
+        {/* La fiche est une suite ordonnée : la balise porte le sens, et les
+            libellés « Étape n » sont déjà dans les données. */}
+        <ol className="steps">
+          {written_guide.map((step, index) => (
+            <li key={index}>{step}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="block" aria-labelledby="community-title">
+        <h2 id="community-title">Espace communautaire</h2>
+        <form className="contribution">
+          <label htmlFor="contribution">
+            Une précision à apporter sur ce geste ?
+          </label>
+          <textarea id="contribution" name="contribution" rows="2" disabled />
+          <button type="submit" disabled>
+            Publier
+          </button>
+        </form>
+        <p className="hint">
+          Aucun commentaire n'est affiché : le prototype n'embarque pas de
+          service de contribution et n'envoie rien.
+        </p>
+      </section>
     </main>
   )
 }
