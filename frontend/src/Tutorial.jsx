@@ -70,8 +70,11 @@ function TutorialDetail({ id }) {
     written_guide
   } = tutorial
 
-  const megabytes = decimal(eco_metrics.data_transferred_mb)
-  const emissions = decimal(eco_metrics.co2e_grams)
+  // Un document incomplet (import partiel, document modifié à la main) ne doit
+  // pas casser la page : les champs absents prennent une valeur neutre.
+  const megabytes = decimal(eco_metrics?.data_transferred_mb ?? 0)
+  const emissions = decimal(eco_metrics?.co2e_grams ?? 0)
+  const resolution = eco_metrics?.default_resolution ?? '480p'
 
   return (
     <main className="container">
@@ -83,15 +86,16 @@ function TutorialDetail({ id }) {
           <article>
             <h1>{heading}</h1>
             <p>
-              {creator.name} · {creator.subscribers.toLocaleString('fr-FR')}{' '}
-              abonnés
+              {creator?.name ?? 'Auteur inconnu'} ·{' '}
+              {(creator?.subscribers ?? 0).toLocaleString('fr-FR')} abonnés
             </p>
             <p>
-              Rubrique {section} · publié le {dayjs(issued).format('LL')}
+              Rubrique {section ?? 'non précisée'} · publié le{' '}
+              {dayjs(issued).format('LL')}
             </p>
             <p>
-              {ratings.likes} appréciations · {ratings.dislikes} rejets ·{' '}
-              {views_count.toLocaleString('fr-FR')} vues
+              {ratings?.likes ?? 0} appréciations · {ratings?.dislikes ?? 0}{' '}
+              rejets · {(views_count ?? 0).toLocaleString('fr-FR')} vues
             </p>
           </article>
           <article>
@@ -107,11 +111,11 @@ function TutorialDetail({ id }) {
               </div>
               <div>
                 <dt>Résolution par défaut</dt>
-                <dd>{eco_metrics.default_resolution}</dd>
+                <dd>{resolution}</dd>
               </div>
               <div>
                 <dt>Codec</dt>
-                <dd>{eco_metrics.codecs.join(', ')}</dd>
+                <dd>{(eco_metrics?.codecs ?? []).join(', ') || 'non précisé'}</dd>
               </div>
             </dl>
           </article>
@@ -127,7 +131,7 @@ function TutorialDetail({ id }) {
         {/* La fiche est une suite ordonnée : la balise porte le sens, et les
             libellés « Étape n » sont déjà dans les données. */}
         <ol className="steps">
-          {written_guide.map((step, index) => (
+          {(written_guide ?? []).map((step, index) => (
             <li key={index}>{step}</li>
           ))}
         </ol>

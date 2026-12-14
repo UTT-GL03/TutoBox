@@ -96,6 +96,7 @@ jobs:
       - name: Run GreenIT Analysis CLI
         run: |-
           greenit analyse scenarios/learn_to_make_pasta.yml EcoIndex.html --format html --ci
+          greenit analyse scenarios/search_by_topic.yml EcoIndex-rubrique.html --format html --ci
       - name: Save results
         uses: actions/upload-artifact@v4
         with:

@@ -7,9 +7,10 @@ import { decimal } from './format'
 function Player({ tutorial }) {
   const [loaded, setLoaded] = useState(false)
   const { video_url, duration_seconds, eco_metrics } = tutorial
-  const minutes = Math.round(duration_seconds / 60)
-  const megabytes = decimal(eco_metrics.data_transferred_mb)
-  const emissions = decimal(eco_metrics.co2e_grams)
+  const minutes = Math.round((duration_seconds ?? 0) / 60)
+  const resolution = eco_metrics?.default_resolution ?? '480p'
+  const megabytes = decimal(eco_metrics?.data_transferred_mb ?? 0)
+  const emissions = decimal(eco_metrics?.co2e_grams ?? 0)
 
   return (
     <section className="block" aria-labelledby="player-title">
@@ -23,8 +24,8 @@ function Player({ tutorial }) {
         ) : (
           <>
             <p>
-              {minutes} min en {eco_metrics.default_resolution}, soit environ{' '}
-              {megabytes} Mo et {emissions} gCO₂e à la lecture.
+              {minutes} min en {resolution}, soit environ {megabytes} Mo et{' '}
+              {emissions} gCO₂e à la lecture.
             </p>
             {video_url ? (
               <button type="button" onClick={() => setLoaded(true)}>
@@ -53,7 +54,7 @@ function Player({ tutorial }) {
           Audio seul
         </button>
         <button type="button" disabled>
-          {eco_metrics.default_resolution}
+          {resolution}
         </button>
       </div>
       <p className="hint">

@@ -7,7 +7,8 @@
 // La recherche et le filtrage restent côté serveur : le client ne reçoit
 // jamais le catalogue, seulement la page demandée.
 
-export const DATABASE_URL = 'http://localhost:5984/tutobox'
+export const DATABASE_URL =
+  import.meta.env.VITE_DATABASE_URL ?? 'http://localhost:5984/tutobox'
 
 export const PAGE_SIZE = 24
 

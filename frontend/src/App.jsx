@@ -5,7 +5,7 @@ import Footer from './Footer'
 import Home from './Home'
 import Search from './Search'
 import Tutorial from './Tutorial'
-import { refreshImpact } from './impact'
+import { refreshImpact, markRouteStart } from './impact'
 import './App.css'
 
 // Trois écrans, comme la maquette : point d'entrée, recherche et filtrage,
@@ -14,6 +14,9 @@ function Page() {
   const location = useLocation()
 
   useEffect(() => {
+    // Le repère de route précède la mesure : l'indicateur d'impact ne compte
+    // que les ressources demandées par la page affichée.
+    markRouteStart()
     refreshImpact()
   }, [location.pathname])
 

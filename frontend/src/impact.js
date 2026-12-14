@@ -60,20 +60,36 @@ export function ecoIndex({ dom, requests, sizeKb }) {
 }
 
 // Mesure la page telle qu'elle est affichée à cet instant.
+//
+// Les actifs applicatifs (JavaScript, CSS) sont chargés une fois pour toutes :
+// ils appartiennent au coût de chaque page. Les autres ressources ne sont
+// comptées que si elles ont été demandées par la route courante, sinon une
+// navigation dans l'application accumulerait les requêtes des pages
+// précédentes et la pastille dériverait à la hausse.
 export function measurePage() {
   const resources = performance.getEntriesByType('resource')
   const navigation = performance.getEntriesByType('navigation')[0]
+  const counted = resources.filter(
+    entry => entry.name.includes('/assets/') || entry.startTime >= routeStart
+  )
   const bytes =
-    resources.reduce(
+    counted.reduce(
       (total, entry) => total + (entry.transferSize || entry.encodedBodySize || 0),
       0
     ) + (navigation?.transferSize || 0)
 
   return ecoIndex({
     dom: document.getElementsByTagName('*').length,
-    requests: resources.length + 1,
+    requests: counted.length + 1,
     sizeKb: bytes / 1024
   })
+}
+
+// Début de la route courante, fixé à chaque changement de page.
+let routeStart = 0
+
+export function markRouteStart() {
+  routeStart = performance.now()
 }
 
 // Les pages signalent que leur contenu est arrivé ; les indicateurs affichés

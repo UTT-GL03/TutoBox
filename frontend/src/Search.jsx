@@ -142,7 +142,10 @@ function Results({ query, topic }) {
     setRequestNonce(nonce => nonce + 1)
   }
 
-  if (error) {
+  // Une erreur sur la première page remplace la liste ; une erreur sur la
+  // page suivante laisse en place les cartes déjà affichées, que l'usager
+  // peut toujours lire, et relance le bouton « Charger la suite ».
+  if (error && items.length === 0) {
     return (
       <>
         <ResultsMeta query={query} topic={topic} count={0} bytes={0} />
@@ -177,6 +180,12 @@ function Results({ query, topic }) {
   return (
     <>
       <ResultsMeta query={query} topic={topic} count={items.length} bytes={bytes} />
+      {error && (
+        <p role="alert" className="notice">
+          Erreur de chargement : {error}. Les tutoriels déjà affichés restent
+          consultables.
+        </p>
+      )}
       <div className="grid">
         {items.map(item => (
           <TutorialCard key={item._id} {...item} />

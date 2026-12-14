@@ -7,6 +7,10 @@
  */
 
 :root {
+  /* PicoCSS anime les champs et les boutons (--pico-transition: .2s). Le
+   * prototype n'anime rien : on annule sa variable plutôt que d'ajouter des
+   * règles `transition: none` sur chaque composant. */
+  --pico-transition: none;
   --line: #cbd5e1;
   --ink: #111827;
   --muted: #4b5563;

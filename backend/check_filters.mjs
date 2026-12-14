@@ -106,8 +106,12 @@ const main = async () => {
   )
 
   // 5. Caractères de regex traités comme du texte.
-  //    Une parenthèse non échappée ferait échouer la requête côté CouchDB.
-  const literal = await find({ query: '(' })
+  //    « a|b » est un motif valide : sans échappement il ramènerait presque
+  //    tout le catalogue, avec échappement il ne correspond à aucun titre.
+  //    La parenthèse, elle, ferait échouer la requête côté CouchDB (erreur
+  //    attrapée par le catch global) : elle n'est donc jamais chercheable.
+  const literal = await find({ query: 'a|b' })
+  const parenthesis = await find({ query: '(' })
 
   // 6. Sobriété de la première page d'une recherche.
   const firstPageBytes = firstQueryPage.bytes
@@ -122,8 +126,8 @@ const main = async () => {
       `${firstQueryPage.docs.length} titres vérifiés, ${mismatched.length} non conforme(s)`],
     ['combinaison', combinedWarnings.length === 0,
       `${combined.docs.length} documents, ${combinedWarnings.length} non conforme(s)`],
-    ['littéral', Array.isArray(literal.docs),
-      `une parenthèse renvoie ${literal.docs.length} document(s) sans erreur`],
+    ['littéral', literal.docs.length === 0 && Array.isArray(parenthesis.docs),
+      `« a|b » renvoie ${literal.docs.length} document(s), une parenthèse ${parenthesis.docs.length}`],
     ['sobriété', firstPageDocs <= PAGE_SIZE && firstPageBytes < 15 * 1024,
       `${firstPageDocs} documents, ${firstPageBytes} octets pour la première page`]
   ]
