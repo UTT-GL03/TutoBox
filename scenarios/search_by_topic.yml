@@ -1,0 +1,17 @@
+# To be used with GreenIT Analysis CLI
+# Filtrage par rubrique : point d'entrée, pastille de rubrique, puis deuxième
+# page de résultats demandée explicitement (48 cartes).
+- name: Filtrer par rubrique
+  url: http://localhost/
+  waitForSelector: form[role=search]
+  actions:
+    - name: Choisir une rubrique
+      type: click
+      element: nav.pills a[href$="?topic=Cuisine"]
+      pageChange: true
+      waitForSelector: main.container .grid article:last-of-type
+    - name: Charger la suite
+      type: click
+      element: .load-more button
+      pageChange: true
+      waitForSelector: main.container .grid article:nth-of-type(48)
