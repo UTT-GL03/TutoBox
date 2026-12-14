@@ -128,7 +128,7 @@ Par conséquent, pour réduire l'impact écologique du service tout en garantiss
 
 Au vu des services comparés, des exigences environnementales exprimées plus haut et des scénarios retenus, nous avons défini pour notre prototype une maquette de l'interface et un échantillon de données réalistes.
 
-Les ressources Web prévues par la maquette sont de trois types. Le prototype n'implémente pour l'instant que le point d'entrée (qui tient lieu de catalogue) et le tutoriel ; la recherche reste à l'état de maquette.
+Les ressources Web prévues par la maquette sont de trois types. Le prototype n'implémentait, jusqu'à la version `v2.0.1`, que le point d'entrée (qui tenait lieu de catalogue) et le tutoriel ; la recherche et le filtrage sont implémentés depuis la `v3.0.0` (cf. « Application de la maquette et recherche par rubrique »).
 
 - le **point d'entrée** du service (chemin `/`) ;
 - la **recherche et le filtrage** de tutoriels (chemin `/search?q={query}`), éventuellement filtrés par rubrique (`/search?topic={name}`) ou par créateur (`/search?creator={name}`) ;
@@ -558,7 +558,193 @@ La contribution « chargement progressif » est validée pour trois raisons :
 
 Le parcours complet du catalogue demanderait 108 clics, ce qui rend ce scénario peu probable, d'autant que les tutoriels les plus récents sont affichés en premier. Si l'usager souhaite réellement tout parcourir, le coût total serait supérieur à celui d'un chargement unique, mais ce comportement n'est pas celui d'une consultation ordinaire.
 
-Le filtrage par rubrique ou par créateur, évoqué dans les scénarios, n'est pas encore implémenté. Il réutiliserait le même mécanisme avec un index `by_section_and_date` sur `section` puis `issued`, et un sélecteur `{ section, issued: { $gt: null } }`.
+Le filtrage par rubrique, évoqué dans les scénarios, a été implémenté dans la `v3.0.0` avec ce même mécanisme : index `by_section_and_date` sur `section` puis `issued`, sélecteur `{ section, issued: { $gt: null } }` (cf. section suivante). Le filtrage par créateur reste à faire.
+
+## Application de la maquette et recherche par rubrique (v3.0.0)
+
+### Trois écrans conformes à la maquette
+
+La version `v3.0.0` applique la maquette de la Fig.1 : chacun des trois écrans reprend la disposition du fichier SVG correspondant.
+
+| Écran | Chemin | Composants de la maquette conservés |
+| --- | --- | --- |
+| Point d'entrée | `/` | En-tête (logo, indicateur d'impact, compte), recherche centrale (titre, champ, bouton, pastilles de rubrique), engagements de sobriété, pied de page |
+| Recherche et filtrage | `/search?q={query}&topic={rubrique}` | En-tête, module de recherche et filtres, bandeau de résultats, grille d'aperçus, passage à la suite, pied de page |
+| Consultation | `/tutorials/{id}` | En-tête, lecteur vidéo et contrôles, métadonnées et impact, fiche pratique synthétique, espace communautaire, pied de page |
+
+![Point d'entrée de la version 3.0.0](Images/page_accueil_v3.png)
+
+**Fig.5 :** Point d'entrée (`/`) : titre, champ de recherche, pastilles de rubrique, engagements de sobriété, pied de page.
+
+![Recherche et filtrage de la version 3.0.0](Images/page_recherche_v3.png)
+
+**Fig.6 :** Recherche et filtrage (`/search?q=accumsan`) : module de recherche, filtres de rubrique, bandeau de résultats et grille d'aperçus.
+
+![Consultation d'un tutoriel dans la version 3.0.0](Images/page_tutoriel_v3.png)
+
+**Fig.7 :** Consultation d'un tutoriel (`/tutorials/1`) : lecteur et contrôles, métadonnées et impact, fiche pratique, espace communautaire.
+
+Trois écarts à la maquette sont assumés, chacun pour une raison de sobriété :
+
+- **la vignette des aperçus** est dessinée en CSS (une teinte et le nom de la rubrique) au lieu d'être une image : une image par carte ajouterait 24 requêtes et plusieurs centaines de kilo-octets par page de résultats, ce qui est exactement le choix que le README reproche aux plateformes concurrentes ;
+- **la pagination numérotée** (« Précédent 1 2 3 ... Suivant ») est remplacée par le bouton « Charger la suite » validé en `v2.0.1` : afficher un nombre total de pages demanderait une requête de comptage sur le résultat filtré, que `_find` ne fournit pas, et le compteur de documents affichés donne l'information utile ;
+- **le compte et l'authentification** ne sont pas implémentés : la zone droite de l'en-tête rappelle l'offre d'essai (« Essai gratuit : 7 jours ») plutôt que d'afficher un lien mort.
+
+Le point d'entrée ne porte plus le catalogue. La maquette n'y place aucune carte, et le formulaire de recherche mène naturellement à la page de résultats, où une requête vide affiche tout le catalogue. L'accueil passe ainsi de 169 à 48 nœuds (Fig.5), et le parcours de consultation gagne une page intermédiaire, très légère (Tab.16).
+
+### Recherche et filtrage
+
+#### Requêtes
+
+Les deux fonctionnalités sont des sélecteurs Mango exécutés par la base ; le client ne filtre jamais en mémoire.
+
+| Fonction | Sélecteur Mango | Index utilisé |
+| --- | --- | --- |
+| Catalogue | `{ issued: { $gt: null } }` | `by_date` |
+| Rubrique | `{ issued: { $gt: null }, section: "Cuisine" }` | `by_section_and_date` (nouveau) |
+| Texte | `{ issued: { $gt: null }, heading: { $regex: "(?i)accumsan" } }` | `by_date`, filtrage à la volée |
+| Texte et rubrique | les deux conditions réunies | `by_section_and_date`, filtrage à la volée |
+
+L'index `by_section_and_date` porte sur `section` puis `issued`, les deux en ordre décroissant, et il est créé par le service `index` de `docker-compose.yml` comme `by_date`. CouchDB n'accepte pas un tri mêlant deux directions (« Sorts currently only support a single direction for all fields ») : un index `section asc, issued desc` est refusé, alors qu'un index entièrement décroissant fournit à la fois la plage de la rubrique et l'ordre chronologique. Mesuré sur 2 600 documents, pour la même page de 24 documents : **9 ms avec l'index contre 34 ms sans**.
+
+La saisie de l'usager est échappée (`escapeRegExp`) avant d'être insérée dans l'expression régulière : sans cela, une parenthèse ou un point saisi dans le champ ferait échouer la requête. L'option `(?i)` rend la comparaison insensible à la casse, mais pas aux accents : « pate » ne trouve pas « pâte ».
+
+Le `bookmark` reste le mécanisme de pagination. Changer de rubrique ou de requête repart d'une première page : le composant de résultats est remonté grâce à une clé React, ce qui évite tout effet de synchronisation et tout état intermédiaire.
+
+#### Coût côté client
+
+Une première page de 24 aperçus transporte **6,4 Ko de données**, contre 2,9 Mo pour le catalogue entier, soit un rapport de 1 à 444. Les huit champs nécessaires à la carte sont projetés côté base (identifiant, titre, rubrique, date, auteur, durée, résolution, émissions) et la page en demande 24 au maximum, quel que soit le nombre de documents stockés. Aucun décompte total n'est affiché : il faudrait une seconde requête, ou un index de comptage, pour une information dont l'usager n'a pas besoin pour choisir.
+
+Le bandeau de résultats affiche en revanche le volume effectivement reçu pour la page courante (« Données reçues : 6,7 Ko »), mesuré sur la réponse plutôt que déduit.
+
+#### Indicateur d'impact dans l'interface
+
+L'en-tête affiche une pastille « Impact de la page » sur les trois écrans. Elle est calculée dans le navigateur avec le modèle d'EcoIndex (mêmes tables de référence que GreenIT Analysis), à partir du nombre d'éléments du document, du nombre de requêtes et du poids des ressources mesurables par l'API Performance. Elle ne coûte ni requête ni minuteur : elle lit les compteurs une fois après le rendu, et se recalcule quand une page signale que son contenu est arrivé (un événement DOM, pas une scrutation). C'est une estimation : les réponses de CouchDB, servies depuis un autre domaine, n'exposent pas leur taille au navigateur, et la valeur affichée reste donc légèrement inférieure à celle de GreenIT.
+
+### Fonctionnement vérifié
+
+Sept points ont été vérifiés dans le navigateur :
+
+1. la recherche depuis le point d'entrée mène à `/search?q=accumsan` et n'affiche que des titres contenant le texte saisi ;
+2. une pastille de rubrique filtre la page (`/search?topic=Cuisine`, toutes les cartes en rubrique Cuisine) et un second clic la retire ;
+3. texte et rubrique se combinent (`/search?q=accumsan&topic=Cuisine`, une vingtaine de résultats) ;
+4. « Charger la suite » passe de 24 à 48 cartes, sans doublon ;
+5. une recherche sans résultat affiche un message explicite ;
+6. le bouton de retour du navigateur restitue l'état précédent ;
+7. à 375 px de large, la grille passe en une colonne, sans débordement horizontal.
+
+Le script `backend/check_filters.mjs`, exécuté à chaque intégration continue comme `check_pagination.mjs`, vérifie côté base les critères équivalents :
+
+```
+$ node backend/check_filters.mjs
+OK   rubrique     0 document(s) hors rubrique sur 24
+OK   exhaustivité 347 / 347 documents, 0 doublon(s)
+OK   requête      24 titres vérifiés, 0 non conforme(s)
+OK   combinaison  20 documents, 0 non conforme(s)
+OK   littéral     « a|b » renvoie 0 document(s), une parenthèse 0
+OK   sobriété     24 documents, 3924 octets pour la première page
+
+15 page(s) pour la rubrique Cuisine, 24 documents par page au maximum.
+Le filtrage par rubrique et la recherche textuelle sont conformes.
+```
+
+Les effectifs de ce relevé dépendent du tirage de `dummy-json` et changent d'un import à l'autre ; ce sont les critères, pas les nombres, qui sont vérifiés.
+
+### Mesures
+
+Trois états ont été mesurés sur la même machine avec GreenIT Analysis CLI, deux fois chacun, avec des valeurs identiques d'une exécution à l'autre. Le deuxième état applique la nouvelle configuration nginx au prototype précédent : il isole l'effet de la compression de celui de la refonte.
+
+| État | Page | EcoIndex | Classe | DOM | Requêtes | Poids (Ko) |
+| --- | --- | --: | :-: | --: | --: | --: |
+| v2.0.1 | Accueil (catalogue, 24 cartes) | 82 | A | 169 | 7 | 369,3 |
+| v2.0.1 | Tutoriel | 88 | A | 30 | 6 | 366,9 |
+| v2.0.1 + compression et cache | Accueil (catalogue, 24 cartes) | 83 | A | 169 | 7 | 126,4 |
+| v2.0.1 + compression et cache | Tutoriel | 90 | A | 30 | 6 | 124,0 |
+| v3.0.0 | Point d'entrée | 89 | A | 48 | 4 | 130,0 |
+| v3.0.0 | Recherche, catalogue complet | 83 | A | 186 | 6 | 136,9 |
+| v3.0.0 | Recherche par rubrique | 83 | A | 186 | 6 | 136,8 |
+| v3.0.0 | Recherche textuelle | 83 | A | 186 | 6 | 137,4 |
+| v3.0.0 | Tutoriel | 87 | A | 68 | 5 | 131,3 |
+
+**Tab.15 :** Impact des pages de la v3.0.0, comparé au prototype v2.0.1 avec et sans compression, pour 2 600 tutoriels. Chaque ligne est mesurée deux fois. Le nombre de nœuds de la page d'un tutoriel dépend de la longueur de sa fiche pratique : 68 pour trois étapes, 70 pour six (Tab.15 : tutoriel 1 du nouvel import).
+
+| Étape du parcours « Apprendre à faire des pâtes » | v2.0.1 : EcoIndex, DOM, Ko | v3.0.0 : EcoIndex, DOM, Ko |
+| --- | --- | --- |
+| Première page | Accueil : 82, 169, 369 | Point d'entrée : 89, 48, 130 |
+| Deuxième page | Ouvrir le tutoriel : 91, 29, 2 | Valider la recherche : 84, 186, 7,4 |
+| Troisième page | Revenir à l'accueil : 85, 169, 5 | Ouvrir le tutoriel : 89, 70, 1,5 |
+| Quatrième page | - | Revenir au point d'entrée : 92, 48, 0 |
+| **Total transféré** | **376 Ko** | **139 Ko** |
+| **Somme des estimations par page (gCO₂e)** | **3,84** | **4,92** |
+
+**Tab.16 :** Parcours complet avant et après, avec la configuration nginx de la v3.0.0 dans les deux cas. Les deux scénarios (`learn_to_make_pasta.yml` et `search_by_topic.yml`) sont rejoués à chaque intégration continue et leurs rapports publiés dans l'artéfact `EcoIndex`.
+
+### Interprétation
+
+**La page du catalogue ne s'alourdit pas.** Elle passe de 82 à 83 points : le module de recherche, six pastilles et quatre lignes par carte coûtent 17 nœuds, compensés par la compression des actifs, qui ramène 369 à 137 Ko. Une première page de résultats est donc aussi sobre que l'ancienne page d'accueil, tout en offrant la recherche et le filtrage.
+
+**Le point d'entrée s'allège nettement** : 48 nœuds au lieu de 169, 4 requêtes au lieu de 7, et 7 points d'EcoIndex gagnés. Le déplacement du catalogue vers `/search` est ce qui produit ce gain : la maquette ne prévoit pas de liste de cartes sur la page d'accueil, et la page qui ne fait qu'orienter ne doit pas transporter le catalogue.
+
+**La page d'un tutoriel perd un point** (88 à 87) pour 38 nœuds de plus (68 contre 30) : c'est le prix de la maquette de consultation, qui ajoute le lecteur et ses contrôles, le tableau de bord d'impact, la fiche en grille et l'espace communautaire. Elle reste en classe A, et le document chargé reste unique (2 Ko).
+
+**Le parcours transporte 63 % de moins** alors qu'il comporte une page de plus (376 à 139 Ko). La somme des estimations par page augmente en revanche (3,84 à 4,92 gCO₂e) : le modèle d'EcoIndex attribue 50 % du score au nombre d'éléments, et le contenu demandé par la maquette en ajoute sur chaque page. Les deux mesures ne se contredisent pas, elles ne portent pas sur la même chose. L'une compte les octets qui traversent le réseau, l'autre note l'empreinte d'une page à partir de son DOM, de ses requêtes et de son poids. C'est la raison pour laquelle la compression, qui divise les octets par trois, ne rapporte qu'un point d'EcoIndex : le poids ne pèse que 17 % du score.
+
+**Le coût marginal reste borné.** Avec une rubrique filtrée, la première page vaut 84 et la deuxième page (48 cartes, 330 nœuds) vaut 79 : doubler le nombre d'aperçus reste dans la classe A, pour 6,8 Ko de données supplémentaires, et à la demande explicite de l'usager. Le coût d'une page ne dépend toujours pas de la taille du catalogue.
+
+![Deuxième page de résultats dans une rubrique](Images/page_recherche_suite_v3.png)
+
+**Fig.8 :** Le chargement de la suite ajoute 24 cartes (48 au total, 79/100) sans changer la nature de la page.
+
+### Consommation énergétique de la nouvelle interface
+
+GreenFrame a été exécuté sur les deux versions, sur la même machine et avec la même configuration nginx, un scénario par type de page.
+
+| | v2.0.1 catalogue | v3.0.0 recherche | v2.0.1 tutoriel | v3.0.0 tutoriel |
+| --- | --: | --: | --: | --: |
+| Navigateur : CPU (Wh) | 0,0051 | 0,0022 | 0,0016 | 0,0017 |
+| Navigateur : mémoire (Wh) | 0,000091 | 0,00014 | 0,000068 | 0,00015 |
+| Navigateur : réseau (Wh) | 0,00073 | 0,00077 | 0,00071 | 0,00074 |
+| Navigateur : écran (Wh) | 0,070 | 0,069 | 0,067 | 0,069 |
+| Serveur Web (Wh) | 0,00073 | 0,00076 | 0,00074 | 0,00076 |
+| Base de données (Wh) | 0,0017 | 0,0018 | 0,0016 | 0,0016 |
+| **Total (mWh)** | **78,1** | **74,5** | **71,5** | **73,8** |
+| **Émissions estimées (mg éq. CO₂)** | **34,5** | **32,9** | **31,6** | **32,6** |
+
+**Tab.17 :** Consommation estimée par GreenFrame pour la page catalogue et pour la page d'un tutoriel, avant et après la refonte.
+
+Sur les deux pages réunies, l'application de la maquette et l'ajout de la recherche ne déplacent pas l'empreinte énergétique : 148,3 mWh contre 149,7 mWh, soit **-0,9 %**, et 65,5 mg contre 66,1 mg d'équivalent CO₂. La décomposition explique cette stabilité : l'écran pèse 93 % du total dans les deux cas, parce que sa consommation suit la durée du scénario, fixée par le script d'analyse. Le seul poste qui augmente est le réseau de la base, de 6,2 à 9,7 Ko par page, parce que la carte d'aperçu demande huit champs au lieu de quatre ; son CPU reste à 0,09 s. La page de recherche, malgré 16 nœuds de plus, consomme même un peu moins que l'ancien catalogue, dont le rendu était plus coûteux en calcul.
+
+### Limites et perspectives
+
+- **La recherche textuelle est une expression régulière sur le titre.** Elle ignore les accents, ne classe pas par pertinence et n'utilise pas d'index dédié : CouchDB ne sait pas indexer une expression régulière, le serveur parcourt donc l'index `by_date` jusqu'à trouver 24 correspondances (0,3 s mesuré sur 2 600 documents, avec un avertissement du planificateur). Une vue CouchDB émettant les mots du titre, ou un moteur de recherche, serait plus économe à mesure que le catalogue grossit, au prix d'un service supplémentaire à administrer ; nous ne l'avons pas retenu pour un prototype.
+- **Le filtre par créateur** du second scénario n'est pas implémenté : il réutiliserait le même mécanisme avec un index sur `creator.name`.
+- **Le lecteur vidéo ne diffuse aucun média** : l'échantillon ne contient pas de fichier vidéo, et le prototype ne charge rien au montage. La zone, les contrôles (inactifs et signalés comme tels) et le coût estimé de la lecture sont en place ; le branchement d'un flux réel reste à faire, avec la bascule en audio seul et le choix de résolution qu'il suppose.
+- **L'espace communautaire est présent mais inactif** : il respecte la maquette, mais aucun service de contribution n'existe, et un formulaire désactivé pèse moins qu'un service inutilisé.
+- **L'indicateur d'impact de l'en-tête est une estimation** : il ne voit pas les tailles de réponse de la base, servies depuis un autre domaine.
+- **La base de démonstration n'est pas protégée en écriture.** Le partage de ressources est restreint à `http://localhost` et `http://127.0.0.1`, mais CouchDB n'a pas de rôle en lecture seule : le port 5984 est publié et une page servie depuis la même origine pourrait écrire dans le catalogue. La base est locale, reconstruite à chaque démonstration et ne contient que des données générées ; un service réel activerait des rôles et un `validate_doc_update`, ne publierait pas le port de la base, et l'exposerait derrière le serveur Web en lecture seule.
+
+### Ce que la version 3.0.0 coûte et rapporte
+
+| | v2.0.1 | v3.0.0 |
+| --- | --: | --: |
+| JavaScript livré, gzip (Ko) | 88,4 | 94,6 |
+| CSS livré, gzip (Ko) | 11,6 | 12,7 |
+| Dépendances ajoutées | - | aucune |
+| Transitions, animations, polices distantes | 0 | 0 |
+| Vignettes d'image dans une page de 24 résultats | aucune | aucune |
+| Requêtes pour afficher une page de catalogue | 7 | 6 |
+
+**Tab.18 :** Coût de la refonte. Le JavaScript livré augmente de 6,2 Ko compressés (7 %) pour deux fonctionnalités et une mise en page complète, sans nouvelle dépendance ni ressource graphique. Les transitions de PicoCSS sont désactivées par `--pico-transition: none`, sans quoi ses survols de champs et de boutons dureraient 0,2 s.
+
+La version est publiée sous le tag `v3.0.0`. L'application se démontre avec `docker compose up --detach`, puis l'échantillon s'importe une fois (cf. « Échantillon et modèle de données ») :
+
+```
+npx --yes dummy-json sample_data.hbs > sample_data.json
+curl -X POST http://localhost:5984/tutobox/_bulk_docs \
+  -H "Content-Type: application/json" -d @sample_data.json
+```
+
+Le point d'entrée propose alors la recherche et les rubriques, `/search` affiche 24 tutoriels et charge la suite à la demande, `/tutorials/{id}` présente le lecteur, les métadonnées, la fiche pratique et l'espace communautaire de la maquette.
 
 ## Bilan et perspectives
 
@@ -572,4 +758,4 @@ Le troisième point, également révélé par *GreenFrame*, porte sur la différ
 
 La consommation de l'écran ne peut pas être réduite par une mesure technique, puisqu'elle dépend de la durée du scénario. Un certain nombre de choix de conception évitent pourtant d'augmenter le « temps d'écran » : les contenus ne nécessitent que quelques minutes de lecture, le chargement des pages suivantes n'est pas automatique, aucune notification n'incite à revenir. Au-delà de ces principes, l'objectif de réduction de la consommation de l'écran ouvre des perspectives aussi nouvelles que déstabilisantes pour le génie logiciel : du point de vue écologique, une bonne application serait soit une application sans affichage, soit une application dont le temps d'utilisation serait le plus faible possible.
 
-Les perspectives techniques immédiates sont peu nombreuses mais rentables : activer la compression HTTP et les en-têtes de cache signalés par GreenIT (0 % de ressources cacheables aujourd'hui), puis étendre le filtrage par rubrique et par créateur avec le même mécanisme de pagination. La version `v2.0.1` publiée ici constitue le socle de ces évolutions : elle conserve la sobriété acquise avec la base de données tout en rendant la page d'accueil indépendante de la taille du catalogue.
+Les perspectives techniques immédiates sont peu nombreuses mais rentables : la compression HTTP et les en-têtes de cache signalés par GreenIT (0 % de ressources cacheables en `v2.0.1`) sont activés depuis la `v3.0.0`, le filtrage par rubrique est en place, et restent le filtrage par créateur ainsi qu'un index de recherche plein texte. La version `v3.0.0` publiée ici constitue le socle de ces évolutions : elle conserve la sobriété acquise avec la base de données, applique la maquette du rapport, et maintient toutes ses pages en classe A malgré l'ajout de la recherche et du filtrage.

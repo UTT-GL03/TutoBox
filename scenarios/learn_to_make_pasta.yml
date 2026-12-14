@@ -1,18 +1,30 @@
 # To be used with GreenIT Analysis CLI
+# Parcours « Apprendre à faire des pâtes » (cf. README) dans la v3.0.0 : le
+# point d'entrée ne porte plus le catalogue, il mène à la recherche.
 - name: Apprendre à faire des pâtes
   url: http://localhost/
-  # attend la dernière rangée de la première page (24 tutoriels)
-  waitForSelector: main.container > div.grid:last-of-type
+  # attend le module de recherche du point d'entrée
+  waitForSelector: form[role=search]
   actions:
+    - name: Chercher un geste
+      type: text
+      element: '#home-search'
+      content: accumsan
+    - name: Valider la recherche
+      type: click
+      element: form[role=search] button[type=submit]
+      pageChange: true
+      # attend la dernière carte de la page (24 tutoriels)
+      waitForSelector: main.container .grid article:last-of-type
     - name: Ouvrir le tutoriel
       type: click
-      element: article a
+      element: .grid article h2 a
       pageChange: true
-      waitForSelector: h3
+      waitForSelector: .steps li
     - name: Lire la fiche pratique
       type: scroll
-    - name: Revenir à l'accueil
+    - name: Revenir au point d'entrée
       type: click
       element: '#root > header a'
       pageChange: true
-      waitForSelector: main.container > div.grid:last-of-type
+      waitForSelector: form[role=search]

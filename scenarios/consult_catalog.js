@@ -1,5 +1,6 @@
 const visit = async (page) => {
-  await page.goto('', {
+  // Le catalogue est servi par la page de recherche (requête vide).
+  await page.goto('search', {
       waitUntil: 'networkidle',
   });
   await page.waitForTimeout(10000);

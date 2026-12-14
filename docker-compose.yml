@@ -27,7 +27,7 @@ services:
       - |
         alias put="curl -X PUT -u '${COUCHDB_USER}:${COUCHDB_PASSWORD}'"
         put backend:5984/_node/nonode@nohost/_config/chttpd/enable_cors --data '"true"'
-        put backend:5984/_node/nonode@nohost/_config/cors/origins --data '"*"'
+        put backend:5984/_node/nonode@nohost/_config/cors/origins --data '"http://localhost,http://127.0.0.1"'
         put backend:5984/tutobox
         put backend:5984/tutobox/_security --data '{"members":{"roles":[]},"admins":{"roles":["_admin"]}}'
     depends_on:
@@ -39,12 +39,18 @@ services:
     entrypoint: ["/bin/sh","-c"]
     volumes:
       - ./backend/by_date.json:/by_date.json
+      - ./backend/by_section_and_date.json:/by_section_and_date.json
     command:
       - |
         curl --fail --silent --show-error \
           --retry 5 --retry-connrefused --retry-delay 2 \
           -X POST http://backend:5984/tutobox/_index \
           -H "Content-Type: application/json" -d @/by_date.json \
+          -u '${COUCHDB_USER}:${COUCHDB_PASSWORD}'
+        curl --fail --silent --show-error \
+          --retry 5 --retry-connrefused --retry-delay 2 \
+          -X POST http://backend:5984/tutobox/_index \
+          -H "Content-Type: application/json" -d @/by_section_and_date.json \
           -u '${COUCHDB_USER}:${COUCHDB_PASSWORD}'
     depends_on:
       accessible_backend:
